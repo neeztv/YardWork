@@ -300,8 +300,8 @@ void AGrassCharacter::Move(const FInputActionValue& Value)
 void AGrassCharacter::Look(const FInputActionValue& Value)
 {
     const FVector2D Axis = Value.Get<FVector2D>();
-    AddControllerYawInput(Axis.X * 0.12f);
-    AddControllerPitchInput(-Axis.Y * 0.12f);
+    AddControllerYawInput(Axis.X * MouseSensitivity);
+    AddControllerPitchInput(Axis.Y * MouseSensitivity * (bInvertMouseY ? -1.0f : 1.0f));
 }
 
 void AGrassCharacter::GamepadLook(const FInputActionValue& Value)

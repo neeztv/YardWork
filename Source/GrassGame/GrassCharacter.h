@@ -39,6 +39,12 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "Movement")
     float CuttingWalkSpeed = 175.0f;
 
+    UPROPERTY(EditAnywhere, Category = "Camera")
+    float MouseSensitivity = 0.35f;
+
+    UPROPERTY(EditAnywhere, Category = "Camera")
+    bool bInvertMouseY = false;
+
     bool bSprintRequested = false;
 
     void StartCutting();
