@@ -40,7 +40,7 @@ private:
     float CuttingWalkSpeed = 175.0f;
 
     UPROPERTY(EditAnywhere, Category = "Camera")
-    float MouseSensitivity = 0.35f;
+    float MouseSensitivity = 0.6f;
 
     UPROPERTY(EditAnywhere, Category = "Camera")
     bool bInvertMouseY = false;
