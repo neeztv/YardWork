@@ -80,34 +80,35 @@ void UGrassTrimmerComponent::BuildToolMesh()
     ToolRoot->SetupAttachment(Owner->GetRootComponent());
     ToolRoot->RegisterComponent();
 
-    const FVector ShaftDirection = HeadOffset - HandleOffset;
-    const FVector ShaftCenter = (HeadOffset + HandleOffset) * 0.5;
-    const FRotator ShaftRotation =
-        FRotationMatrix::MakeFromZ(ShaftDirection).Rotator();
+    // Detailed trimmer model: origin at rear grip, head at (150,0,-95) cm.
+    // Scaled 0.85 and placed so the head lands exactly on HeadOffset.
+    UStaticMesh* TrimmerMesh = LoadObject<UStaticMesh>(
+        nullptr, TEXT("/Game/Equipment/Trimmer/SM_Trimmer.SM_Trimmer"));
 
-    Shaft = CreateToolPart(
-        TEXT("TrimmerShaft"),
-        ShaftCenter,
-        ShaftRotation,
-        FVector(0.026, 0.026, ShaftDirection.Size() / 100.0));
+    if (TrimmerMesh)
+    {
+        constexpr double ModelScale = 0.85;
+        const FVector ModelHead(150.0, 0.0, -95.0);
+        Shaft = CreateToolPart(
+            TEXT("TrimmerModel"),
+            HeadOffset - ModelHead * ModelScale,
+            FRotator::ZeroRotator,
+            FVector(ModelScale));
 
-    CuttingHead = CreateToolPart(
-        TEXT("TrimmerCuttingHead"),
-        HeadOffset,
-        FRotator::ZeroRotator,
-        FVector(CuttingRadius * 0.02, CuttingRadius * 0.02, 0.035));
-
-    Handle = CreateToolPart(
-        TEXT("TrimmerHandle"),
-        HandleOffset,
-        FRotator(0.0, 0.0, 90.0),
-        FVector(0.036, 0.036, 0.25));
-
-    MotorHousing = CreateToolPart(
-        TEXT("TrimmerMotor"),
-        HandleOffset - ShaftDirection.GetSafeNormal() * 13.0,
-        ShaftRotation,
-        FVector(0.12, 0.12, 0.24));
+        if (Shaft)
+        {
+            Shaft->SetStaticMesh(TrimmerMesh);
+            for (int32 i = 0; i < TrimmerMesh->GetStaticMaterials().Num(); ++i)
+            {
+                Shaft->SetMaterial(i, TrimmerMesh->GetMaterial(i));
+            }
+            Shaft->SetCastShadow(true);
+        }
+    }
+    else
+    {
+        UE_LOG(LogTemp, Warning, TEXT("SM_Trimmer missing, trimmer has no visual"));
+    }
 
     ToolRoot->SetVisibility(bEquipped, true);
 }
