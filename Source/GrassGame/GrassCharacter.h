@@ -19,7 +19,31 @@ public:
     AGrassCharacter();
 
     virtual void PawnClientRestart() override;
+    virtual void UnPossessed() override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+    UFUNCTION(BlueprintPure, Category = "Equipment")
+    class UGrassTrimmerComponent* GetTrimmer() const
+    {
+        return Trimmer;
+    }
+
+private:
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment",
+        meta = (AllowPrivateAccess = "true"))
+    TObjectPtr<class UGrassTrimmerComponent> Trimmer;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UInputAction> CutAction;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Movement")
+    float CuttingWalkSpeed = 175.0f;
+
+    bool bSprintRequested = false;
+
+    void StartCutting();
+    void StopCutting();
+    void RefreshMovementSpeed();
 
 protected:
     virtual void BeginPlay() override;

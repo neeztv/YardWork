@@ -17,10 +17,13 @@
 #include "Animation/AnimInstance.h"
 #include "Engine/SkeletalMesh.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Mowing/GrassTrimmerComponent.h"
 
 AGrassCharacter::AGrassCharacter()
 {
     GetCapsuleComponent()->InitCapsuleSize(38.0f, 90.0f);
+
+    Trimmer = CreateDefaultSubobject<UGrassTrimmerComponent>(TEXT("Trimmer"));
 
     static ConstructorHelpers::FObjectFinder<USkeletalMesh> CharacterMesh(
         TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
@@ -110,6 +113,10 @@ void AGrassCharacter::CreateInputMapping()
     GamepadLookAction = MakeAction(EInputActionValueType::Axis2D);
     SprintAction = MakeAction(EInputActionValueType::Boolean);
     JumpAction = MakeAction(EInputActionValueType::Boolean);
+    CutAction = MakeAction(EInputActionValueType::Boolean);
+
+    InputMapping->MapKey(CutAction, EKeys::LeftMouseButton);
+    InputMapping->MapKey(CutAction, EKeys::Gamepad_RightTrigger);
 
     MoveAction->AccumulationBehavior = EInputActionAccumulationBehavior::Cumulative;
 
@@ -209,6 +216,65 @@ void AGrassCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
         this, &ACharacter::StopJumping);
     Input->BindAction(JumpAction, ETriggerEvent::Canceled,
         this, &ACharacter::StopJumping);
+
+    Input->BindAction(CutAction, ETriggerEvent::Started,
+        this, &AGrassCharacter::StartCutting);
+    Input->BindAction(CutAction, ETriggerEvent::Completed,
+        this, &AGrassCharacter::StopCutting);
+    Input->BindAction(CutAction, ETriggerEvent::Canceled,
+        this, &AGrassCharacter::StopCutting);
+}
+
+void AGrassCharacter::UnPossessed()
+{
+    StopCutting();
+    StopSprint();
+
+    if (APlayerController* PC = Cast<APlayerController>(Controller))
+    {
+        if (ULocalPlayer* LocalPlayer = PC->GetLocalPlayer())
+        {
+            if (UEnhancedInputLocalPlayerSubsystem* Subsystem =
+                ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer))
+            {
+                if (InputMapping)
+                {
+                    Subsystem->RemoveMappingContext(InputMapping);
+                }
+            }
+        }
+    }
+
+    Super::UnPossessed();
+}
+
+void AGrassCharacter::StartCutting()
+{
+    if (!Trimmer || !Trimmer->IsEquipped())
+    {
+        return;
+    }
+
+    Trimmer->StartCutting();
+    RefreshMovementSpeed();
+}
+
+void AGrassCharacter::StopCutting()
+{
+    if (Trimmer)
+    {
+        Trimmer->StopCutting();
+    }
+
+    RefreshMovementSpeed();
+}
+
+void AGrassCharacter::RefreshMovementSpeed()
+{
+    GetCharacterMovement()->MaxWalkSpeed =
+        Trimmer && Trimmer->IsCutting()
+            ? CuttingWalkSpeed
+            : (bSprintRequested ? SprintSpeed : WalkSpeed);
 }
 
 void AGrassCharacter::Move(const FInputActionValue& Value)
@@ -249,10 +315,12 @@ void AGrassCharacter::GamepadLook(const FInputActionValue& Value)
 
 void AGrassCharacter::StartSprint()
 {
-    GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+    bSprintRequested = true;
+    RefreshMovementSpeed();
 }
 
 void AGrassCharacter::StopSprint()
 {
-    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+    bSprintRequested = false;
+    RefreshMovementSpeed();
 }
